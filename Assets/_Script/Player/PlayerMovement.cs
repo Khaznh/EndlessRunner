@@ -3,7 +3,9 @@ using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
 {
-    [SerializeField] private float playerSpeed = 10f;
+    private float playerSpeed = 15f;
+    [SerializeField] private float playerSpeedMax = 35f;
+    [SerializeField] private float playerSpeedIncrease = 0.1f;
     [SerializeField] private float swipeSpeed = 5f;
     [SerializeField] private float gravityForce = 10f;
     [SerializeField] private float jumpForce = 7f;
@@ -14,10 +16,12 @@ public class PlayerMovement : MonoBehaviour
     private CharacterController characterController;
     private bool isJump = false;
     private float originalHeight = 2.16f;
-    private float slideTime = 0.7f;
+    private float slideTime = 1f;
     private float slideTimer = 0f;
     private Vector3 originalCenter = new Vector3(0, 0, 0);
     private bool isDown = false;
+    private bool isSpeedUp = false;
+    private float scoreFloat = 0;
 
     private Animator animator;
 
@@ -25,6 +29,16 @@ public class PlayerMovement : MonoBehaviour
     {
         characterController = transform.parent.GetComponent<CharacterController>();
         animator = transform.parent.GetComponentInChildren<Animator>();
+    }
+
+    private void OnEnable()
+    {
+        PlayerPowerUp.Instance.OnSpeed += HandleSpeedUp;
+    }
+
+    private void OnDisable()
+    {
+        PlayerPowerUp.Instance.OnSpeed -= HandleSpeedUp;
     }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -41,30 +55,46 @@ public class PlayerMovement : MonoBehaviour
         HandleJump();
         HandleGravity();
         HandeMoveLeftRight();
+
+        if (SwipeManager.swipeDown && !characterController.isGrounded)
+        {
+            moveDir.y -= gravityForce;
+        }
+
         HandleDown();
 
-        if (isDown)
-        {
-            slideTimer += Time.deltaTime;
-            characterController.height = 1;
-            characterController.center = new Vector3(0, -0.55f, 0);
-        }
-
-        if (slideTimer >= slideTime)
-        {
-            characterController.height = originalHeight;
-            characterController.center = originalCenter;
-            isDown = false;
-            slideTimer = 0f;
-            animator.SetBool("isSlide", false);
-        }
-
         Move();
+        AddScore();
+    }
+
+    private void AddScore()
+    {
+        scoreFloat += (1f + playerSpeed * 0.1f) * Time.deltaTime;
+        GamePlayManager.Instance.score = Mathf.FloorToInt(scoreFloat);
+    }
+
+    private void FixedUpdate()
+    {
+        if (playerSpeed <= playerSpeedMax)
+        {
+            playerSpeed += playerSpeedIncrease * Time.fixedDeltaTime;
+        }
+    }
+
+    private void HandleSpeedUp(bool isSpeed)
+    {
+        isSpeedUp = isSpeed;
     }
 
     private void HandleMoveToward()
     {
+
         moveDir.z = playerSpeed;
+
+        if (isSpeedUp)
+        {
+            moveDir.z = playerSpeed * PlayerPowerUp.Instance.speedStats.speedMultiplier;
+        }
     }
 
     private void HandeMoveLeftRight()
@@ -95,16 +125,31 @@ public class PlayerMovement : MonoBehaviour
 
     private void HandleDown()
     {
-        if (SwipeManager.swipeDown)
+        if (SwipeManager.swipeDown && characterController.isGrounded)
         {
-
-            if (isDown)
+            if (!isDown)
             {
-                return;
-            }
+                isDown = true;
+                slideTimer = 0f;
 
-            isDown = true;
-            animator.SetBool("isSlide", true);
+                characterController.height = 1f;
+                characterController.center = new Vector3(0, -0.55f, 0);
+                animator.SetBool("isSlide", true);
+            }
+        }
+
+        if (isDown)
+        {
+            slideTimer += Time.deltaTime;
+
+            if (slideTimer >= slideTime)
+            {
+                isDown = false;
+
+                characterController.height = originalHeight;
+                characterController.center = originalCenter;
+                animator.SetBool("isSlide", false);
+            }
         }
     }
 

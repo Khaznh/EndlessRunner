@@ -14,6 +14,9 @@ public class RoadManager : MonoBehaviour
     private float zRoadOffSet = 30f;
     private float spawnDis = 90f;
 
+    private int currentRoadIndex = 0;
+    private int spawnPowerUpCounter = 5;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -38,9 +41,27 @@ public class RoadManager : MonoBehaviour
         {
             GameObject road = PoolingObject.Instance.GetObjectInPool(roadCanBeSpawn[roadIndex]);
             road.transform.position = new Vector3(0, 0, currentZ);
-            road.transform.rotation = Quaternion.Euler(-90, 0, 0);
-            roads.Add(road);
+
+            if (currentRoadIndex >= spawnPowerUpCounter)
+            {
+                var roadSpawnItem = road.GetComponent<RoadSpawnItem>();
+                if (roadSpawnItem != null)
+                {
+                    roadSpawnItem.SpawnItemInSpawnPoints(true);
+                }
+                currentRoadIndex = 0;
+            } else
+            {
+                var roadSpawnItem = road.GetComponent<RoadSpawnItem>();
+                if (roadSpawnItem != null)
+                {
+                    roadSpawnItem.SpawnItemInSpawnPoints(false);
+                }
+            }
+
+                roads.Add(road);
             currentZ += roadLength;
+            currentRoadIndex++;
         }
     }
 
@@ -53,6 +74,7 @@ public class RoadManager : MonoBehaviour
             int randomIndex = Random.Range(1, roadCanBeSpawn.Count);
             SpawnRoad(1, randomIndex);
             randomIndex = Random.Range(1, roadCanBeSpawn.Count);
+            SpawnRoad(1, randomIndex);
         }
     }
 

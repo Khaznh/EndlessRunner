@@ -21,6 +21,7 @@ public class PoolingObject : Singleton<PoolingObject>
     public void ReturnToPool(GameObject go)
     {
         go.SetActive(false);
+        go.transform.SetParent(null);
     }
 }
 
